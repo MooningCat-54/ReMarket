@@ -1,19 +1,19 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import "./ActionBox.css";
 
 export const ActionBox: React.FC = () => {
     return (
-        <div className="box-surface action-box">
-            <input 
-                type="text" 
-                placeholder="Ne aradığınızı yazın veya eylem seçin..." 
-                className="action-box__input"
-            />
-            <div className="action-box__actions">
-                <button className="btn-outline btn-sm">Talep Aç</button>
-                <button className="btn-outline btn-sm">Ürün Sat</button>
-                <button className="btn-outline btn-sm">Kategori</button>
+        <section className="box-surface action-box" aria-label="Hızlı işlemler">
+            <div className="action-box__intro">
+                <strong>Bugün ne yapmak istersin?</strong>
+                <span>Alım, satım veya mezatlara göz at.</span>
             </div>
-        </div>
+            <div className="action-box__actions">
+                <Link className="action-box__action action-box__action--primary" to="/create">İlan / Talep Oluştur</Link>
+                <Link className="action-box__action" to="/marketplace">Piyasayı Keşfet</Link>
+                <Link className="action-box__action" to="/profile">Profilimi Gör</Link>
+            </div>
+        </section>
     );
 };

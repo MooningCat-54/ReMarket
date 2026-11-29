@@ -1,31 +1,49 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { GlassInput } from '../../components/ui/GlassInput';
 import { Textarea } from '../../components/ui/TextArea';
-import { createBid } from "../../services/api";
-import "./AuctionForm.css";
+import { createBid } from '../../services/api';
+import './AuctionForm.css';
 
 interface AuctionFormProps {
   productId: number;
+  currentPrice: number;
+  minimumOffer: number;
+  isOpen: boolean;
+  isSignedIn: boolean;
+  isOwner: boolean;
   onBidCreated: () => void;
 }
 
-export const AuctionForm: React.FC<AuctionFormProps> = ({ productId, onBidCreated }) => {
-  const [amount, setAmount] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
+export const AuctionForm: React.FC<AuctionFormProps> = ({
+  productId,
+  currentPrice,
+  minimumOffer,
+  isOpen,
+  isSignedIn,
+  isOwner,
+  onBidCreated,
+}) => {
+  const [amount, setAmount] = useState('');
+  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
 
-    // Kullanıcı ID'sini şimdilik localStorage'dan veya giriş yapmış kullanıcı state'inden aldığımızı varsayalım
-    // Örn: const userStr = localStorage.getItem("user");
-    const storedUserId = localStorage.getItem("user_id"); // Şimdilik test için sabit veya auth durumuna bağlı alabiliriz
+    const userId = Number(localStorage.getItem('user_id'));
+    const parsedAmount = Number(amount);
 
-    if (!amount || Number(amount) <= 0) {
-      setError("Geçerli bir teklif tutarı giriniz.");
+    if (!Number.isFinite(userId) || userId <= 0) {
+      setError('Teklif vermek için giriş yapmalısın.');
+      return;
+    }
+
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount < minimumOffer) {
+      setError(`Teklifin en az ${minimumOffer.toLocaleString('tr-TR')} ₺ olmalı.`);
       return;
     }
 
@@ -33,46 +51,100 @@ export const AuctionForm: React.FC<AuctionFormProps> = ({ productId, onBidCreate
       setLoading(true);
       await createBid({
         product_id: productId,
-        user_id: Number(storedUserId),
-        amount: Number(amount),
-        message: message.trim() ? message : undefined,
+        user_id: userId,
+        amount: parsedAmount,
+        message: message.trim() || undefined,
       });
 
-      setAmount("");
-      setMessage("");
-      onBidCreated(); // Teklif başarılıınca listeyi yenile
-    } catch (err: any) {
-      setError(err.message || "Teklif verilemedi.");
+      setAmount('');
+      setMessage('');
+      onBidCreated();
+    } catch (bidError) {
+      setError(bidError instanceof Error ? bidError.message : 'Teklif verilemedi. Lütfen tekrar dene.');
     } finally {
       setLoading(false);
     }
   };
 
+  if (!isOpen) {
+    return (
+      <div className="auction-stream__notice">
+        <strong>Bu ilan teklife kapalı</strong>
+        <p>Şu an bu ilana yeni teklif gönderilemiyor.</p>
+      </div>
+    );
+  }
+
+  if (isOwner) {
+    return (
+      <div className="auction-stream__notice">
+        <strong>Bu senin ilanının</strong>
+        <p>Kendi ilanına teklif veremezsin.</p>
+      </div>
+    );
+  }
+
+  if (!isSignedIn) {
+    return (
+      <div className="auction-stream__notice">
+        <strong>Teklif vermek için giriş yap</strong>
+        <p>Giriş yaptıktan sonra bu ilan için teklifini iletebilirsin.</p>
+        <Link className="auction-stream__login" to="/auth">Giriş yap <span aria-hidden="true">→</span></Link>
+      </div>
+    );
+  }
+
   return (
     <form className="auction-stream__form" onSubmit={handleSubmit}>
-      {error && <div style={{ color: '#ff4d4f', fontSize: '12px', marginBottom: '8px' }}>{error}</div>}
+      <div className="auction-stream__form-heading">
+        <div>
+          <span className="auction-stream__eyebrow">Teklifini ilet</span>
+          <h3>Bir sonraki adım sende</h3>
+        </div>
+      </div>
+
+      {error && <p className="auction-stream__form-error" role="alert">{error}</p>}
+
       <div className="auction-stream__form-price">
-        <label className="auction-stream__form__label">Teklifiniz (₺)</label>
-        <GlassInput 
-          type="number" 
-          placeholder="Min. teklif tutarı" 
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          required 
-        />
+        <label className="auction-stream__form-label" htmlFor="auction-offer">Teklif tutarı</label>
+        <div className="auction-stream__form-input">
+          <GlassInput
+            id="auction-offer"
+            type="number"
+            min={minimumOffer}
+            step="1"
+            inputMode="decimal"
+            placeholder={currentPrice.toLocaleString('tr-TR')}
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            required
+          />
+          <span aria-hidden="true">₺</span>
+        </div>
+        <p className="auction-stream__form-hint">
+          {minimumOffer > currentPrice
+            ? `Mevcut en yüksek teklifin üzerine çık: en az ${minimumOffer.toLocaleString('tr-TR')} ₺`
+            : `Başlangıç fiyatı: ${minimumOffer.toLocaleString('tr-TR')} ₺`}
+        </p>
       </div>
-      <div className="auction-stream__form-text-area">
-        <label className="auction-stream__form__label">Mesajınız (Opsiyonel)</label>
-        <Textarea 
-          className="auction-stream__form-text-area__message" 
-          placeholder="Örn: Bugün gelip elden test edebilirim." 
-          rows={2}
+
+      <div className="auction-stream__form-message">
+        <label className="auction-stream__form-label" htmlFor="auction-message">Satıcıya not <span>(isteğe bağlı)</span></label>
+        <Textarea
+          id="auction-message"
+          className="auction-stream__form-textarea"
+          placeholder="Teslimat veya ürünle ilgili kısa bir not ekle"
+          rows={3}
+          maxLength={300}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(event) => setMessage(event.target.value)}
         />
+        <span className="auction-stream__form-counter">{message.length}/300</span>
       </div>
-      <Button variant="primary" className="w-full" disabled={loading}>
-        {loading ? "Gönderiliyor..." : "Teklif Ver"}
+
+      <Button className="auction-stream__submit" type="submit" disabled={loading}>
+        {loading ? 'Gönderiliyor...' : 'Teklif gönder'}
+        {!loading && <span aria-hidden="true">→</span>}
       </Button>
     </form>
   );

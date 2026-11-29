@@ -1,35 +1,244 @@
-// src/components/layout/Navbar.tsx
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { usePublicProfile } from '../Profile/usePublicProfile';
 import './Navbar.css';
+
+interface NavbarSearchProps {
+  initialQuery: string;
+  onSearch: (query: string) => void;
+}
+
+const NavbarSearch: React.FC<NavbarSearchProps> = ({ initialQuery, onSearch }) => {
+  const [query, setQuery] = useState(initialQuery);
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSearch(query);
+  };
+
+  return (
+    <form className="navbar__search" onSubmit={handleSubmit} role="search">
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Ürün, marka veya kategori ara"
+        className="navbar__search-input"
+        aria-label="Piyasada ara"
+      />
+      <button className="navbar__search-btn" type="submit" aria-label="Ara">⌕</button>
+    </form>
+  );
+};
 
 export const Navbar: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    localStorage.getItem('remarket_theme') === 'light' ? 'light' : 'dark',
+  );
+  const [isSignedIn, setIsSignedIn] = useState(() => Boolean(localStorage.getItem('user_id')));
+  const [userName, setUserName] = useState(() => localStorage.getItem('user_name')?.trim() || 'Hesabım');
+  const storedUserId = Number(localStorage.getItem('user_id'));
+  const { profile: currentProfile } = usePublicProfile(
+    Number.isInteger(storedUserId) && storedUserId > 0 ? storedUserId : null,
+  );
+  const displayUserName = currentProfile?.full_name?.trim() || currentProfile?.username?.trim() || userName;
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accessibilityRef = useRef<HTMLDivElement>(null);
+  const userInitial = displayUserName.charAt(0).toLocaleUpperCase('tr-TR');
+  const isAccountActive = ['/dashboard', '/profile', '/settings', '/store-management']
+    .some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setAccountMenuOpen(false);
+    setAccessibilityOpen(false);
+  };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('remarket_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const syncAuthState = () => {
+      setIsSignedIn(Boolean(localStorage.getItem('user_id')));
+      setUserName(localStorage.getItem('user_name')?.trim() || 'Hesabım');
+    };
+
+    syncAuthState();
+    window.addEventListener('storage', syncAuthState);
+    return () => window.removeEventListener('storage', syncAuthState);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!accountMenuOpen && !accessibilityOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountRef.current?.contains(event.target)) {
+        setAccountMenuOpen(false);
+      }
+      if (event.target instanceof Node && !accessibilityRef.current?.contains(event.target)) {
+        setAccessibilityOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setAccessibilityOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accessibilityOpen, accountMenuOpen]);
+
+  const handleSearch = (query: string) => {
+    const trimmedQuery = query.trim();
+    navigate(trimmedQuery ? `/marketplace?q=${encodeURIComponent(trimmedQuery)}` : '/marketplace');
+    closeMenu();
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('user_id');
+    localStorage.removeItem('user_name');
+    setIsSignedIn(false);
+    setUserName('Hesabım');
+    navigate('/');
+    closeMenu();
+  };
 
   return (
     <header className="navbar">
       <div className="navbar__container">
-        <div className="navbar__logo" onClick={() => navigate('/')}>
+        <Link className="navbar__logo" to="/" aria-label="ReMarket ana sayfa">
           <span>ReMarket</span>
-        </div>
-        
-        <div className="navbar__search">
-          <input 
-            type="text" 
-            placeholder="Ne aramıştınız? (Örn: i5 9.nesil, 16GB DDR4...)" 
-            className="navbar__search-input"
-          />
-          <button className="navbar__search-btn" aria-label="Ara">🔍</button>
-        </div>
+        </Link>
 
-        <nav className="navbar__actions">
-          <button className="navbar__link" onClick={() => navigate('/dashboard')}>Dashboard</button>
-          
-          <button className="navbar__link" onClick={() => navigate('/profile/bireysel')}>Profilim</button>
-          
-          <button className="navbar__link" onClick={() => navigate('/marketplace')}>Piyasa</button>
-          
-          <button className="btn-glow-success" onClick={() => navigate('/create')}>Talep / İlan Oluştur</button>
+        <NavbarSearch
+          key={`${location.pathname}${location.search}`}
+          initialQuery={new URLSearchParams(location.search).get('q') || ''}
+          onSearch={handleSearch}
+        />
+
+        <button
+          className={`navbar__menu-toggle${menuOpen ? ' navbar__menu-toggle--open' : ''}`}
+          type="button"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span></span><span></span><span></span>
+        </button>
+
+        <nav className={`navbar__actions${menuOpen ? ' navbar__actions--open' : ''}`} aria-label="Ana navigasyon">
+          <NavLink
+            onClick={closeMenu}
+            className={({ isActive }) => `navbar__link${isActive ? ' navbar__link--active' : ''}`}
+            to="/marketplace"
+          >
+            İlanları keşfet
+          </NavLink>
+          {isSignedIn && (
+            <NavLink
+              onClick={closeMenu}
+              className={({ isActive }) => `navbar__link${isActive ? ' navbar__link--active' : ''}`}
+              to="/messages"
+            >
+              Mesajlar
+            </NavLink>
+          )}
+          {isSignedIn ? (
+            <div className="navbar__account" ref={accountRef}>
+              <button
+                className={`navbar__account-trigger${isAccountActive ? ' navbar__account-trigger--active' : ''}`}
+                type="button"
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="true"
+                aria-controls="navbar-account-menu"
+                onClick={() => setAccountMenuOpen((open) => !open)}
+              >
+                <span className="navbar__avatar" aria-hidden="true">{userInitial}</span>
+                <span className="navbar__account-name">{displayUserName}</span>
+                <span className="navbar__account-chevron" aria-hidden="true">⌄</span>
+              </button>
+              {accountMenuOpen && (
+                <div className="navbar__account-menu" id="navbar-account-menu">
+                  <div className="navbar__account-heading">
+                    <span className="navbar__avatar navbar__avatar--large" aria-hidden="true">{userInitial}</span>
+                    <span>
+                      <strong>{displayUserName}</strong>
+                      <small>ReMarket hesabı</small>
+                    </span>
+                  </div>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard">Kontrol paneli</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/profile">Profilim</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/store-management">Mağaza yönetimi</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/settings">Ayarlar</NavLink>
+                  <button className="navbar__account-logout" type="button" onClick={handleLogout}>Çıkış yap</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button className="navbar__login" type="button" onClick={() => { navigate('/auth'); closeMenu(); }}>
+              Giriş yap
+            </button>
+          )}
+          <button
+            className="navbar__create-button"
+            type="button"
+            onClick={() => { navigate(isSignedIn ? '/create' : '/auth'); closeMenu(); }}
+          >
+            <span aria-hidden="true">＋</span> İlan oluştur
+          </button>
+          <div className="navbar__accessibility" ref={accessibilityRef}>
+            <button
+              className="navbar__accessibility-trigger"
+              type="button"
+              aria-label="Erişilebilirlik seçenekleri"
+              aria-expanded={accessibilityOpen}
+              aria-haspopup="dialog"
+              aria-controls="navbar-accessibility-menu"
+              onClick={() => setAccessibilityOpen((open) => !open)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <circle cx="12" cy="4.5" r="2" />
+                <path d="M4.5 8.5h15M12 8.5v5m0 0-4.5 6m4.5-6 4.5 6M7.5 8.5 9 13.5h6l1.5-5" />
+              </svg>
+            </button>
+            {accessibilityOpen && (
+              <section
+                className="navbar__accessibility-menu"
+                id="navbar-accessibility-menu"
+                role="dialog"
+                aria-label="Erişilebilirlik seçenekleri"
+              >
+                <strong className="navbar__accessibility-title">Erişilebilirlik</strong>
+                <p>Görünüm tercihleri</p>
+                <button
+                  className="navbar__accessibility-theme"
+                  type="button"
+                  onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+                >
+                  <span className="navbar__accessibility-theme-icon" aria-hidden="true">
+                    {theme === 'dark' ? '☼' : '☾'}
+                  </span>
+                  <span className="navbar__accessibility-theme-copy">
+                    <strong>{theme === 'dark' ? 'Aydınlık tema' : 'Koyu tema'}</strong>
+                    <small>Şu an: {theme === 'dark' ? 'Koyu' : 'Aydınlık'}</small>
+                  </span>
+                  <span className="navbar__accessibility-theme-arrow" aria-hidden="true">→</span>
+                </button>
+              </section>
+            )}
+          </div>
         </nav>
       </div>
     </header>

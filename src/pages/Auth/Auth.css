@@ -38,6 +38,28 @@
   padding: 1.2rem 1.5rem;
 }
 
+.auth-message {
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.auth-message--error {
+  border-color: rgba(248, 81, 73, 0.32);
+  background: rgba(248, 81, 73, 0.08);
+  color: #ff7b72;
+}
+
+.auth-message--success {
+  border-color: rgba(63, 185, 80, 0.28);
+  background: rgba(63, 185, 80, 0.08);
+  color: var(--color-success);
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -54,7 +76,74 @@
   margin-bottom: 0.5rem;
 }
 
+.auth-form__description {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.auth-form__account-type {
+  display: grid;
+  gap: 0.5rem;
+  border: 0;
+}
+
+.auth-form__account-type legend {
+  margin-bottom: 0.5rem;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.auth-form__account-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.auth-form__account-option {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.auth-form__account-option--selected {
+  border-color: var(--color-primary);
+  background: rgba(88, 166, 255, 0.08);
+}
+
+.auth-form__account-option input {
+  margin-top: 0.2rem;
+  accent-color: var(--color-primary);
+}
+
+.auth-form__account-option span {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.auth-form__account-option strong {
+  color: var(--color-text);
+  font-size: 0.78rem;
+}
+
+.auth-form__account-option small {
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
 .auth-form__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   font-size: 0.75rem;
   color: var(--color-primary);
   text-decoration: none;
@@ -62,6 +151,20 @@
 }
 
 .auth-form__link:hover {
+  text-decoration: underline;
+}
+
+.auth-form__back {
+  justify-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.auth-form__back:hover {
   text-decoration: underline;
 }
 

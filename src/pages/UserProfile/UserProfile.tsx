@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { InstitutionalProfile } from '../../components/Profile/Institutional';
+import { InvidualHeader } from '../../components/Profile/InvidualHeader';
 import { ProfileListingCard } from '../../components/Profile/ProfileListingCard';
 import { ProfileStatBox } from '../../components/Profile/ProfileStatBox';
 import { ProfileTabs } from '../../components/Profile/ProfileTabs';
-import { Avatar } from '../../components/ui/Avatar';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
 import { getProducts, getUserProfile, type Product, type UserProfile as UserProfileType } from '../../services/api';
 import './UserProfile.css';
 
 export const UserProfile: React.FC = () => {
+  const { userId: routeUserId } = useParams<{ userId: string }>();
   const [activeTab, setActiveTab] = useState('active');
   const [profile, setProfile] = useState<UserProfileType | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -17,83 +18,77 @@ export const UserProfile: React.FC = () => {
 
   useEffect(() => {
     const fetchUserData = async () => {
+      setLoading(true);
+      setError(null);
+      setProfile(null);
       try {
-        const storedUserId = parseInt(localStorage.getItem('user_id') || "");
+        const storedUserId = Number(localStorage.getItem('user_id'));
+        const targetUserId = routeUserId === undefined || routeUserId === 'bireysel'
+          ? storedUserId
+          : /^\d+$/.test(routeUserId) ? Number(routeUserId) : NaN;
+
+        if (!Number.isInteger(targetUserId) || targetUserId < 1) {
+          setError(routeUserId === undefined || routeUserId === 'bireysel'
+            ? 'Profilini görmek için giriş yapın.'
+            : 'Geçersiz profil bağlantısı.');
+          return;
+        }
 
         const [profileData, productsData] = await Promise.all([
-          getUserProfile(storedUserId),
+          getUserProfile(targetUserId),
           getProducts()
         ]);
 
         setProfile(profileData);
 
         const userProducts = productsData.filter(
-          (item) => item.user_id === profileData.id
+          (item) => item.user_id === profileData.id && item.is_active
         );
         setProducts(userProducts);
-      } catch (err: any) {
-        console.error("Profil verileri çekilirken hata oluştu:", err);
-        setError(err.message || 'Profil yüklenirken bir hata oluştu.');
+      } catch (profileError) {
+        console.error('Profil verileri çekilirken hata oluştu:', profileError);
+        setError(profileError instanceof Error ? profileError.message : 'Profil yüklenirken bir hata oluştu.');
       } finally {
         setLoading(false);
       }
     };
 
     fetchUserData();
-  }, []);
+  }, [routeUserId]);
 
   const tabs = [
-    { id: 'active', label: 'Aktif İlanları ve Talepleri' },
-    { id: 'sold', label: 'Geçmiş İşlemleri (Sattıkları)' }
+    { id: 'active', label: 'Aktif ilanlar' },
+    { id: 'sold', label: 'Geçmiş işlemler' }
   ];
 
   if (loading) return <div className="user-profile__loading">Profil yükleniyor...</div>;
   if (error || !profile) return <div className="user-profile__error">{error || 'Kullanıcı bulunamadı.'}</div>;
 
   return (
-    <main className="user-profile">
-      
-      <header className="user-profile__header">
-        <div className="user-profile__avatar-wrapper">
-          <Avatar 
-            size="lg" 
-            fallback={profile.full_name ? profile.full_name.slice(0, 2).toUpperCase() : 'UNKNOWN'} 
-            status="online" 
-          />
-        </div>
-        
-        <div className="user-profile__identity">
-          <h1 className="user-profile__name">
-            {profile.full_name}
-            <Badge variant="neutral">
-              {profile.is_corporate ? 'Kurumsal Hesap' : 'Bireysel Hesap'}
-            </Badge>
-          </h1>
-          <p className="user-profile__handle">
-            @{profile.username} · {profile.bio || 'ReMarket Kullanıcısı'}
-          </p>
-          
-          <div className="user-profile__badges">
-            <Badge variant="success">✓ Telefon Onaylı</Badge>
-            <Badge variant="info">Elden Teslimata Uygun</Badge>
-          </div>
-        </div>
-
-        <div className="user-profile__actions">
-          <Button variant="primary">Mesaj Gönder</Button>
-          <Button variant="outline">Şikayet Et / Engelle</Button>
-        </div>
-      </header>
+    <main className={`user-profile${profile.is_corporate ? ' user-profile--corporate' : ' user-profile--individual'}`}>
+      {profile.is_corporate ? <InstitutionalProfile profile={ profile } /> : <InvidualHeader profile={ profile } />}
 
       <section className="user-profile__stats">
-        <ProfileStatBox label="Satıcı Skoru" value="9.8" highlight />
-        <ProfileStatBox label="Başarılı İşlem" value="12" />
-        <ProfileStatBox label="Aktif İlan" value={products.length.toString()} />
-        <ProfileStatBox label="Mesaj Yanıtlama" value="%100" />
+        <ProfileStatBox label="Aktif ilan" value={products.length} highlight />
+        <ProfileStatBox
+          label="Üyelik yılı"
+          value={profile.created_at ? new Date(profile.created_at).getFullYear() : '—'}
+        />
+        <ProfileStatBox label="Hesap türü" value={profile.is_corporate ? 'Kurumsal' : 'Bireysel'} />
       </section>
 
       <section className="user-profile__content">
-        <ProfileTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+        <header className="user-profile__content-header">
+          <div>
+            <span className="user-profile__section-eyebrow">Profil vitrini</span>
+            <h2 className="user-profile__section-title">İlanlar ve işlemler</h2>
+          </div>
+          <span className="user-profile__listing-count">{products.length} aktif ilan</span>
+        </header>
+
+        <div className="user-profile__tabs">
+          <ProfileTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+        </div>
         
         <div className="user-profile__tab-body">
           {activeTab === 'active' && (
@@ -103,8 +98,22 @@ export const UserProfile: React.FC = () => {
                   <ProfileListingCard key={product.id} listing={product} />
                 ))
               ) : (
-                <p className="user-profile__empty">Bu kullanıcıya ait aktif ilan bulunmuyor.</p>
+                <div className="user-profile__empty">
+                  <span className="user-profile__empty-icon" aria-hidden="true">⌁</span>
+                  <strong>Henüz aktif ilan yok</strong>
+                  <p>İlk ilanını oluşturarak ReMarket’te alım satıma başlayabilirsin.</p>
+                  {!profile.is_corporate && (
+                    <Link className="user-profile__empty-action" to="/create">İlan oluştur <span>→</span></Link>
+                  )}
+                </div>
               )}
+            </div>
+          )}
+          {activeTab === 'sold' && (
+            <div className="user-profile__empty">
+              <span className="user-profile__empty-icon" aria-hidden="true">↗</span>
+              <strong>Geçmiş işlem bilgisi henüz yok</strong>
+              <p>Satış ve mezat geçmişin işlemler tamamlandıkça burada görünür.</p>
             </div>
           )}
         </div>

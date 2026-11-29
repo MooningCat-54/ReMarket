@@ -2,19 +2,22 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { GlassInput } from '../../components/ui/GlassInput';
-import { loginUser, registerUser } from '../../services/api';
+import { loginUser, registerUser, requestPasswordReset } from '../../services/api';
 import './Auth.css';
 
 export const Auth: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [isPasswordReset, setIsPasswordReset] = useState(false);
   
   // Form State'leri
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isCorporate, setIsCorporate] = useState(false);
 
   // UI State'leri
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -22,6 +25,7 @@ export const Auth: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     setLoading(true);
 
     try {
@@ -33,17 +37,36 @@ export const Auth: React.FC = () => {
 
         navigate('/dashboard');
       } else {
-        await registerUser({ name, email, password });
-        
-        alert('Kayıt başarılı! Şimdi giriş yapabilirsiniz.');
+        await registerUser({ name, email, password, is_corporate: isCorporate });
+        setSuccess(`Kayıt başarılı. ${isCorporate ? 'Kurumsal mağazan' : 'Hesabın'} oluşturuldu. Şimdi giriş yapabilirsin.`);
         setIsLogin(true);
         setPassword('');
       }
-    } catch (err: any) {
-      setError(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.');
+    } catch (authError) {
+      setError(authError instanceof Error ? authError.message : 'Bir hata oluştu. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePasswordReset = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+    try {
+      await requestPasswordReset(email);
+      setSuccess('Şifre sıfırlama isteğin alındı.');
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : 'Şifre sıfırlama isteği gönderilemedi.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearFeedback = () => {
+    setError(null);
+    setSuccess(null);
   };
 
   return (
@@ -52,50 +75,126 @@ export const Auth: React.FC = () => {
       <div className="auth-header">
         <div className="auth-header__logo">ReMarket</div>
         <h1 className="auth-header__title">
-          {isLogin ? "ReMarket'a giriş yap" : "ReMarket'a katıl"}
+          {isPasswordReset ? 'Şifreni sıfırla' : isLogin ? "ReMarket'a giriş yap" : "ReMarket'a katıl"}
         </h1>
       </div>
 
       <div className="auth-box">
         {error && (
-          <div className="auth-error-message" style={{ color: '#ff4d4d', marginBottom: '1rem', textAlign: 'center' }}>
+          <div className="auth-message auth-message--error" role="alert">
             {error}
           </div>
         )}
+        {success && <div className="auth-message auth-message--success" role="status">{success}</div>}
 
+        {isPasswordReset ? (
+          <form className="auth-form" onSubmit={handlePasswordReset}>
+            <p className="auth-form__description">Hesabına bağlı e-posta adresini gir; sıfırlama isteğini oluşturalım.</p>
+            <div className="auth-form__group">
+              <label htmlFor="auth-reset-email">E-posta adresi</label>
+              <GlassInput
+                id="auth-reset-email"
+                type="email"
+                value={email}
+                onChange={(event) => { setEmail(event.target.value); clearFeedback(); }}
+                autoComplete="email"
+                required
+              />
+            </div>
+            <Button variant="primary" className="w-full mt-2" type="submit" disabled={loading}>
+              {loading ? 'Gönderiliyor...' : 'Sıfırlama isteği gönder'}
+            </Button>
+            <button
+              className="auth-form__back"
+              type="button"
+              onClick={() => { setIsPasswordReset(false); clearFeedback(); }}
+            >
+              Giriş ekranına dön
+            </button>
+          </form>
+        ) : (
         <form className="auth-form" onSubmit={handleSubmit}>
           
           {!isLogin && (
-            <div className="auth-form__group">
-              <label>Kullanıcı Adı</label>
-              <GlassInput 
-                type="text" 
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required 
-              />
-            </div>
+            <>
+              <fieldset className="auth-form__account-type">
+                <legend>Hesap türü</legend>
+                <div className="auth-form__account-options">
+                  <label className={`auth-form__account-option${!isCorporate ? ' auth-form__account-option--selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="account-type"
+                      value="individual"
+                      checked={!isCorporate}
+                      onChange={() => { setIsCorporate(false); clearFeedback(); }}
+                    />
+                    <span>
+                      <strong>Bireysel</strong>
+                      <small>Kişisel alım satım</small>
+                    </span>
+                  </label>
+                  <label className={`auth-form__account-option${isCorporate ? ' auth-form__account-option--selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="account-type"
+                      value="corporate"
+                      checked={isCorporate}
+                      onChange={() => { setIsCorporate(true); clearFeedback(); }}
+                    />
+                    <span>
+                      <strong>Kurumsal</strong>
+                      <small>Mağaza hesabı</small>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <div className="auth-form__group">
+                <label htmlFor="auth-name">{isCorporate ? 'Mağaza adı' : 'Kullanıcı adı'}</label>
+                <GlassInput
+                  id="auth-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); clearFeedback(); }}
+                  autoComplete="username"
+                  maxLength={40}
+                  required
+                />
+              </div>
+            </>
           )}
           
           <div className="auth-form__group">
-            <label>E-posta adresi</label>
+            <label htmlFor="auth-email">E-posta adresi</label>
             <GlassInput 
+              id="auth-email"
               type="email" 
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); clearFeedback(); }}
+              autoComplete="email"
               required 
             />
           </div>
           
           <div className="auth-form__group">
-            <label>
-              Şifre
-              {isLogin && <a href="#" className="auth-form__link">Şifreni mi unuttun?</a>}
+            <label htmlFor="auth-password">
+              <span>Şifre</span>
+              {isLogin && (
+                <button
+                  type="button"
+                  className="auth-form__link"
+                  onClick={() => { setIsPasswordReset(true); clearFeedback(); }}
+                >
+                  Şifreni mi unuttun?
+                </button>
+              )}
             </label>
             <GlassInput 
+              id="auth-password"
               type="password" 
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); clearFeedback(); }}
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              minLength={isLogin ? undefined : 8}
               required 
             />
           </div>
@@ -110,9 +209,10 @@ export const Auth: React.FC = () => {
           </Button>
 
         </form>
+        )}
       </div>
 
-      <div className="auth-callout">
+      {!isPasswordReset && <div className="auth-callout">
         {isLogin ? (
           <p>
             Hesabın yok mu?{' '}
@@ -120,7 +220,7 @@ export const Auth: React.FC = () => {
               type="button" 
               className="auth-callout__btn" 
               onClick={() => {
-                setError(null);
+                clearFeedback();
                 setIsLogin(false);
               }}
             >
@@ -134,7 +234,7 @@ export const Auth: React.FC = () => {
               type="button" 
               className="auth-callout__btn" 
               onClick={() => {
-                setError(null);
+                clearFeedback();
                 setIsLogin(true);
               }}
             >
@@ -142,7 +242,7 @@ export const Auth: React.FC = () => {
             </button>
           </p>
         )}
-      </div>
+      </div>}
 
     </main>
   );

@@ -1,63 +1,59 @@
 // DashWidgets.tsx
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { Product } from "../../services/api";
+import { getCategoryLabel } from "../../data/categories";
 import "./DashWidgets.css";
 
 interface DashWidgetsProps {
   products?: Product[];
+  loading: boolean;
+  error: string | null;
 }
 
-export const DashWidgets: React.FC<DashWidgetsProps> = ({ products = [] }) => {
-    const navigate = useNavigate();
-
+export const DashWidgets: React.FC<DashWidgetsProps> = ({ products = [], loading, error }) => {
     return (
         <aside className="dash-widgets">
-            <div className="box-surface dash-widgets__box--highlight">
-                <h3 className="dash-widgets__title">Eski donanımın mı var?</h3>
-                <p className="dash-widgets__desc">Hemen sisteme yükle, arayan alıcılarla anında eşleş.</p>
-                <button 
-                  className="btn-glow-success w-full"
-                  onClick={() => navigate('/create-post')}
-                >
-                  Yeni Ürün Satışı Aç
-                </button>
-            </div>
+            <section className="box-surface dash-widgets__box--highlight">
+                <span className="dash-widgets__eyebrow">Satışa hazır mısın?</span>
+                <h2 className="dash-widgets__title">Donanımına yeni bir sahip bul.</h2>
+                <p className="dash-widgets__desc">İlanını oluştur, alıcılarla ve mezatlarla buluş.</p>
+                <Link className="dash-widgets__primary-link" to="/create">İlan oluştur <span>→</span></Link>
+            </section>
 
-            <div className="box-surface">
+            <section className="box-surface dash-widgets__market">
                 <div className="dash-widgets__header">
-                    <h3 className="dash-widgets__title" style={{ marginBottom: 0 }}>Gelen Teklifler</h3>
-                    <span className="badge">1 Yeni</span>
-                </div>
-              
-                <div className="dash-widgets__notif-list">
-                    <div className="dash-widgets__notif-item">
-                        <div>
-                            <strong>PC_Marketim</strong> senin <span className="text-muted">Lenovo Slimpad 3</span> talebine teklif verdi.
-                            <div className="dash-widgets__notif-price">14.500 ₺</div>
-                        </div>
-                        <button className="btn-xs mt-2" style={{ background: 'var(--color-border)', border: 'none', color: 'white' }}>İncele</button>
+                    <div>
+                        <span className="dash-widgets__eyebrow">Keşfet</span>
+                        <h2 className="dash-widgets__title">Yeni ilanlar</h2>
                     </div>
+                    <Link className="dash-widgets__view-all" to="/marketplace">Tümü</Link>
                 </div>
-            </div>
+                {loading ? (
+                    <p className="dash-widgets__empty">İlanlar yükleniyor...</p>
+                ) : error ? (
+                    <p className="dash-widgets__empty">İlanlar şu anda yüklenemedi.</p>
+                ) : products.length > 0 ? (
+                    <ul className="dash-widgets__product-list">
+                        {products.slice(0, 4).map((product) => (
+                            <li className="dash-widgets__product" key={product.id}>
+                                <Link to={`/product/${product.id}`}>
+                                    <span className="dash-widgets__product-category">{getCategoryLabel(product.category)}</span>
+                                    <strong>{product.title}</strong>
+                                    <span className="dash-widgets__product-price">{product.start_price.toLocaleString('tr-TR')} ₺</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="dash-widgets__empty">Şu an listelenecek yeni ilan yok.</p>
+                )}
+            </section>
 
-            <div className="box-surface">
-                <div className="dash-widgets__header">
-                    <h3 className="dash-widgets__title" style={{ marginBottom: 0 }}>Piyasadaki İlanlar</h3>
-                    <span className="badge">{products.length} İlan</span>
-                </div>
-                <ul className="dash-widgets__trend-list" style={{ marginTop: '1rem' }}>
-                    <li className="dash-widgets__trend-item">
-                      <span className="dash-widgets__trend-rank">1</span> AMD İşlemciler <span className="dash-widgets__trend-up">↑</span>
-                    </li>
-                    <li className="dash-widgets__trend-item">
-                      <span className="dash-widgets__trend-rank">2</span> DDR5 RAM <span className="dash-widgets__trend-up">↑</span>
-                    </li>
-                    <li className="dash-widgets__trend-item">
-                      <span className="dash-widgets__trend-rank">3</span> M.2 SSD <span className="dash-widgets__trend-down">↓</span>
-                    </li>
-                </ul>
-            </div>
+            <section className="dash-widgets__note">
+                <span className="dash-widgets__note-icon" aria-hidden="true">i</span>
+                <p>Mezatlara katılmak için ürün detayını açıp teklif akışını takip edebilirsin.</p>
+            </section>
         </aside>
     );
 };
