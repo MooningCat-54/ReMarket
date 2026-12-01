@@ -1,4 +1,5 @@
 import React from 'react';
+import './Button.css';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
@@ -39,8 +40,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button 
-      className={`${getVariantClass()} ${getSizeClass()} ${className}`}
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+      className={`ui-button ${getVariantClass()} ${getSizeClass()} ${className}`}
       {...props}
     >
       {leftIcon && <span>{leftIcon}</span>}

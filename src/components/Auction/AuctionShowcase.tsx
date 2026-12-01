@@ -4,7 +4,6 @@ import { parseListingContent } from '../../data/listingContent';
 import type { Product } from '../../services/api';
 import { Badge } from '../ui/Badge';
 import { ProfileLink } from '../Profile/ProfileLink';
-import './AuctionShowcase.css';
 
 interface Props {
   product: Product;

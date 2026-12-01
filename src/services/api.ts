@@ -92,6 +92,7 @@ export interface UserProfile {
   avatar_url?: string | null;
   banner_url?: string | null;
   bio?: string | null;
+  store_address?: string | null;
   is_corporate: boolean;
   created_at: string;
 }
@@ -103,6 +104,18 @@ export interface UserProfileUpdateData {
   bio: string | null;
   avatar_url: string | null;
   banner_url?: string | null;
+  store_address?: string | null;
+}
+
+export interface StoreRatingSummary {
+  average: number;
+  count: number;
+  user_rating: number | null;
+}
+
+export interface ProfileFollowStatus {
+  following: boolean;
+  followers_count: number;
 }
 
 export interface PasswordUpdateData {
@@ -457,6 +470,68 @@ export async function updateUserProfile(
     throw await createApiError(response, 'Profil bilgileri kaydedilemedi.');
   }
 
+  return response.json();
+}
+
+export async function getProfileRating(
+  profileId: number,
+  raterId?: number,
+): Promise<StoreRatingSummary> {
+  const query = raterId ? `?rater_id=${raterId}` : '';
+  const response = await fetch(`${API_URL}/profiles/${profileId}/ratings${query}`);
+  if (!response.ok) {
+    throw await createApiError(response, 'Profil puanları yüklenemedi.');
+  }
+  return response.json();
+}
+
+export async function submitProfileRating(
+  profileId: number,
+  raterId: number,
+  rating: number,
+): Promise<StoreRatingSummary> {
+  const response = await fetch(`${API_URL}/profiles/${profileId}/ratings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rater_id: raterId, rating }),
+  });
+  if (!response.ok) {
+    throw await createApiError(response, 'Profil puanlanamadı.');
+  }
+  return response.json();
+}
+
+export async function getProfileFollowStatus(
+  profileId: number,
+  followerId?: number,
+): Promise<ProfileFollowStatus> {
+  const query = followerId ? `?follower_id=${followerId}` : '';
+  const response = await fetch(`${API_URL}/profiles/${profileId}/follow${query}`);
+  if (!response.ok) {
+    throw await createApiError(response, 'Takip bilgileri alınamadı.');
+  }
+  return response.json();
+}
+
+export async function followProfile(profileId: number, followerId: number): Promise<ProfileFollowStatus> {
+  const response = await fetch(`${API_URL}/profiles/${profileId}/follow`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ follower_id: followerId }),
+  });
+  if (!response.ok) {
+    throw await createApiError(response, 'Profil takip edilemedi.');
+  }
+  return response.json();
+}
+
+export async function unfollowProfile(profileId: number, followerId: number): Promise<ProfileFollowStatus> {
+  const response = await fetch(`${API_URL}/profiles/${profileId}/follow?follower_id=${followerId}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw await createApiError(response, 'Profil takibi bırakılamadı.');
+  }
   return response.json();
 }
 

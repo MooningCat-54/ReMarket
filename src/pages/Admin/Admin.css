@@ -201,6 +201,7 @@
 }
 
 .admin-recent {
+  margin-top: 1.25rem;
   min-width: 0;
 }
 
@@ -386,6 +387,7 @@
 .admin-report-list {
   display: grid;
   gap: 0.6rem;
+  min-width: 0;
 }
 
 .admin-report {

@@ -2,7 +2,6 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { DashCard } from '../Dashboard/DashCard';
 import type { Product } from '../../services/api';
-import './StoreInventory.css';
 
 interface Props {
   products: Product[];

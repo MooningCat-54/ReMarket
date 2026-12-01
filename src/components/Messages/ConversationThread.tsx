@@ -2,7 +2,7 @@ import React, { type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { Conversation, Message } from '../../services/api';
 import { usePublicProfile } from '../Profile/usePublicProfile';
-import './ConversationThread.css';
+import { formatMessageDate, getConversationDisplayName } from './messageDisplay';
 
 interface Props {
   selectedConversationId: number | null;
@@ -21,20 +21,17 @@ interface Props {
   onRefresh: () => void;
 }
 
-const formatTime = (date: string) => new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-}).format(new Date(date));
-
 export const ConversationThread: React.FC<Props> = ({
   selectedConversationId, conversation, messages, userId, loading, error, sendError,
   messageText, sending, messagesEndRef, onTextChange, onSend, onBack, onRefresh,
 }) => {
   const { profile } = usePublicProfile(conversation?.other_user_id ?? null);
-  const apiName = conversation?.other_user_name?.trim();
-  const hasFallbackName = !apiName || /^Kullanıcı\s*#?\d+$/i.test(apiName);
-  const otherUserName = hasFallbackName
-    ? profile?.full_name?.trim() || profile?.username?.trim() || 'Konuşma'
-    : apiName;
+  const otherUserName = getConversationDisplayName(
+    conversation?.other_user_name,
+    profile?.full_name,
+    profile?.username,
+    'Konuşma',
+  );
 
   return (
   <section className={`messages-thread${selectedConversationId ? ' messages-thread--mobile-active' : ''}`} aria-label="Konuşma">
@@ -57,7 +54,7 @@ export const ConversationThread: React.FC<Props> = ({
             <div className="messages-thread__welcome"><span aria-hidden="true">✉</span><strong>Konuşmayı başlat</strong><p>İlanla ilgili sorunu veya teklif detaylarını yazabilirsin.</p></div>
           ) : messages.map((message) => (
             <article className={`messages-bubble${message.sender_id === userId ? ' messages-bubble--own' : ''}`} key={message.id}>
-              <p>{message.content}</p><time>{formatTime(message.created_at)}</time>
+              <p>{message.content}</p><time>{formatMessageDate(message.created_at)}</time>
             </article>
           ))}
           <div ref={messagesEndRef} />

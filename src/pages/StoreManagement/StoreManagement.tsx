@@ -17,7 +17,7 @@ import './StoreManagement.css';
 export const StoreManagement: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [form, setForm] = useState<StoreForm>({ full_name: '', bio: '', banner_url: '' });
+  const [form, setForm] = useState<StoreForm>({ full_name: '', bio: '', banner_url: '', store_address: '' });
   const [loading, setLoading] = useState(true);
   const [savingStore, setSavingStore] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -46,6 +46,7 @@ export const StoreManagement: React.FC = () => {
         full_name: storeProfile.full_name || '',
         bio: storeProfile.bio || '',
         banner_url: storeProfile.banner_url || '',
+        store_address: storeProfile.store_address || '',
       });
       setProducts(allProducts.filter((product) => product.user_id === storeProfile.id));
     } catch (loadError) {
@@ -81,12 +82,14 @@ export const StoreManagement: React.FC = () => {
         bio: form.bio.trim() || null,
         avatar_url: profile.avatar_url ?? null,
         banner_url: form.banner_url.trim() || null,
+        store_address: form.store_address.trim() || null,
       });
       setProfile(updatedProfile);
       setForm({
         full_name: updatedProfile.full_name || '',
         bio: updatedProfile.bio || '',
         banner_url: updatedProfile.banner_url || '',
+        store_address: updatedProfile.store_address || '',
       });
       localStorage.setItem('user_name', updatedProfile.full_name || updatedProfile.username);
       setProfileSuccess('Mağaza bilgileri kaydedildi.');

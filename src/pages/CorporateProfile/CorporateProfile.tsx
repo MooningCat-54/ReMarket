@@ -1,57 +1,54 @@
-// CorporateProfile.tsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProfileListingCard } from '../../components/Profile/ProfileListingCard';
 import { ProfileStatBox } from '../../components/Profile/ProfileStatBox';
 import { ProfileTabs } from '../../components/Profile/ProfileTabs';
+import { StoreInformation } from '../../components/Profile/StoreInformation';
+import { ProfileFollowButton } from '../../components/Profile/ProfileFollowButton';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
-import { getProducts, getUserProfile, type Product, type UserProfile as UserProfileType } from '../../services/api';
+import {
+  getProfileRating,
+  type Product,
+  type StoreRatingSummary,
+  type UserProfile,
+} from '../../services/api';
 import './CorporateProfile.css';
 
-export const CorporateProfile: React.FC = () => {
+interface Props {
+  profile: UserProfile;
+  products: Product[];
+}
+
+export const CorporateProfile: React.FC<Props> = ({ profile, products }) => {
   const [activeTab, setActiveTab] = useState('vitrin');
-  const [profile, setProfile] = useState<UserProfileType | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [rating, setRating] = useState<StoreRatingSummary | null>(null);
+  const isOwnStore = Number(localStorage.getItem('user_id')) === profile.id;
+  const availableStock = products.reduce((total, product) => total + Math.max(product.stock_count, 0), 0);
+  const tabs = [
+    { id: 'vitrin', label: 'Vitrin ilanları' },
+    { id: 'hakkinda', label: 'Mağaza hakkında' },
+    { id: 'yorumlar', label: 'Değerlendirmeler' },
+  ];
 
   useEffect(() => {
-    const loadCorporateProfile = async () => {
-      try {
-        const storedUserId = Number(localStorage.getItem('user_id'));
-        if (!storedUserId) {
-          setError('Kurumsal profil bilgilerini görmek için giriş yapın.');
-          return;
+    let active = true;
+    getProfileRating(profile.id)
+      .then((result) => {
+        if (active) setRating(result);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error('Profil puanı yüklenemedi:', error);
         }
+      });
 
-        const [profileData, productsData] = await Promise.all([
-          getUserProfile(storedUserId),
-          getProducts()
-        ]);
-
-        setProfile(profileData);
-        setProducts(productsData.filter((product) => product.user_id === profileData.id && product.is_active));
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Mağaza bilgileri yüklenemedi.');
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      active = false;
     };
+  }, [profile.id]);
 
-    void loadCorporateProfile();
-  }, []);
-
-  const tabs = [
-    { id: 'vitrin', label: 'Vitrin İlanları' },
-    { id: 'hakkinda', label: 'Hakkımızda & Politikalar' },
-    { id: 'yorumlar', label: 'Değerlendirmeler' }
-  ];
-  const isOwnStore = Number(localStorage.getItem('user_id')) === profile?.id;
-  const availableStock = products.reduce((total, product) => total + Math.max(product.stock_count, 0), 0);
-
-  if (loading) return <div className="corp-profile__loading">Mağaza yükleniyor...</div>;
-  if (error || !profile) return <div className="corp-profile__error">{error || 'Mağaza bulunamadı.'}</div>;
+  const roundedRating = Math.round(rating?.average ?? 0);
 
   return (
     <main className="corp-profile">
@@ -59,8 +56,8 @@ export const CorporateProfile: React.FC = () => {
         {profile.banner_url ? (
           <img className="corp-profile__banner-image" src={profile.banner_url} alt="" />
         ) : (
-          <div className="corp-profile__banner-fallback" aria-label="Mağaza kapağı eklenmemiş">
-            <span>Kapak görseli eklenmemiş</span>
+          <div className="corp-profile__banner-fallback">
+            <span>Kurumsal mağaza vitrini</span>
           </div>
         )}
       </section>
@@ -71,32 +68,50 @@ export const CorporateProfile: React.FC = () => {
             src={profile.avatar_url || undefined}
             alt={profile.full_name}
             size="lg"
-            fallback={profile.full_name ? profile.full_name.slice(0, 2).toUpperCase() : 'PC'}
+            fallback={profile.full_name ? profile.full_name.slice(0, 2).toUpperCase() : 'RM'}
           />
         </div>
-        
         <div className="corp-profile__info">
+          <span className="corp-profile__eyebrow">Kurumsal mağaza</span>
           <h1 className="corp-profile__name">
             {profile.full_name}
-            <Badge variant="info">Kurumsal Mağaza</Badge>
+            <Badge variant="info">Kurumsal</Badge>
           </h1>
           <p className="corp-profile__meta">
             @{profile.username} · {profile.bio || 'ReMarket kurumsal satıcısı'}
           </p>
+          <div className="corp-profile__rating-summary" aria-label="Mağaza puan özeti">
+            <span className="corp-profile__rating-stars" aria-label={`${(rating?.average ?? 0).toFixed(1)} / 5 yıldız`}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <span key={index} aria-hidden="true">{index < roundedRating ? '★' : '☆'}</span>
+              ))}
+            </span>
+            <strong>{rating?.count ? rating.average.toFixed(1) : '—'}</strong>
+            <span>{rating?.count ?? 0} puan</span>
+          </div>
         </div>
-        
         <div className="corp-profile__actions">
           {isOwnStore ? (
-            <Link className="corp-profile__manage-link" to="/store-management">Mağazayı yönet <span aria-hidden="true">→</span></Link>
-          ) : (
-            <Link className="corp-profile__message-link btn-outline" to={`/messages?recipient=${profile.id}`}>
-              Mesaj Gönder
+            <Link className="corp-profile__manage-link" to="/store-management">
+              Mağazayı yönet <span aria-hidden="true">→</span>
             </Link>
+          ) : (
+            <>
+              <Link className="corp-profile__message-link" to={`/messages?recipient=${profile.id}`}>
+                Mesaj gönder
+              </Link>
+              <ProfileFollowButton
+                profileId={profile.id}
+                buttonClassName="corp-profile__follow-button"
+                followingClassName="corp-profile__follow-button--following"
+                errorClassName="corp-profile__follow-error"
+              />
+            </>
           )}
         </div>
       </header>
 
-      <section className="corp-profile__stats">
+      <section className="corp-profile__stats" aria-label="Mağaza özeti">
         <ProfileStatBox label="Aktif ilan" value={products.length} highlight />
         <ProfileStatBox label="Yayındaki stok" value={availableStock} />
         <ProfileStatBox
@@ -123,11 +138,9 @@ export const CorporateProfile: React.FC = () => {
                   <span className="corp-profile__result-count">{products.length} ürün</span>
                 </div>
                 <div className="corp-profile__grid">
-                  {products.length > 0 ? (
-                    products.map((product) => (
-                      <ProfileListingCard key={product.id} listing={product} />
-                    ))
-                  ) : (
+                  {products.length > 0 ? products.map((product) => (
+                    <ProfileListingCard key={product.id} listing={product} />
+                  )) : (
                     <p className="corp-profile__empty">Bu mağazaya ait aktif ilan bulunmuyor.</p>
                   )}
                 </div>
@@ -140,7 +153,7 @@ export const CorporateProfile: React.FC = () => {
                 <p>{profile.bio || 'Bu mağaza henüz açıklama eklememiş.'}</p>
                 {isOwnStore && (
                   <Link className="corp-profile__panel-link" to="/store-management">
-                    Mağaza açıklamasını düzenle <span aria-hidden="true">→</span>
+                    Mağaza bilgilerini düzenle <span aria-hidden="true">→</span>
                   </Link>
                 )}
               </div>
@@ -148,42 +161,36 @@ export const CorporateProfile: React.FC = () => {
             {activeTab === 'yorumlar' && (
               <div className="corp-profile__panel">
                 <span className="corp-profile__section-kicker">Müşteri deneyimi</span>
-                <h2>Satıcı Değerlendirmeleri</h2>
-                <p>Henüz mağazaya ait değerlendirme bulunmuyor.</p>
+                <h2>Mağaza değerlendirmeleri</h2>
+                <p>Mağazaya verilen yıldız puanları ve ortalaması sağ tarafta görüntülenir.</p>
               </div>
             )}
           </div>
 
-          <aside className="corp-profile__sidebar" aria-label="Mağaza bağlantıları">
+          <aside className="corp-profile__sidebar" aria-label="Mağaza bilgileri">
+            <StoreInformation profile={profile} />
             <div className="corp-profile__service-card">
-              <span className="corp-profile__service-icon">▦</span>
+              <span className="corp-profile__service-icon" aria-hidden="true">▦</span>
               <div>
                 <strong>Mağaza vitrini</strong>
                 <p>{products.length} aktif ilan</p>
               </div>
             </div>
-            <div className="corp-profile__service-card">
-              <span className="corp-profile__service-icon">✉</span>
-              <div>
-                <strong>Mağazaya ulaş</strong>
-                <p>İlan hakkında mesaj gönder</p>
+            {!isOwnStore && (
+              <div className="corp-profile__service-card">
+                <span className="corp-profile__service-icon" aria-hidden="true">✉</span>
+                <div>
+                  <strong>Mağazaya ulaş</strong>
+                  <p>İlan hakkında mesaj gönder</p>
+                </div>
+                <Link className="corp-profile__service-link" to={`/messages?recipient=${profile.id}`}>
+                  Mesaj gönder
+                </Link>
               </div>
-              {!isOwnStore && <Link className="corp-profile__service-link" to={`/messages?recipient=${profile.id}`}>Mesaj gönder</Link>}
-            </div>
-            <div className="corp-profile__service-card">
-              <span className="corp-profile__service-icon">↗</span>
-              <div>
-                <strong>{isOwnStore ? 'Mağaza araçları' : 'Piyasa'}</strong>
-                <p>{isOwnStore ? 'İlanlarını ve vitrini yönet' : 'Diğer ürünleri keşfet'}</p>
-              </div>
-              <Link className="corp-profile__service-link" to={isOwnStore ? '/store-management' : '/marketplace'}>
-                {isOwnStore ? 'Yönet' : 'Keşfet'}
-              </Link>
-            </div>
+            )}
           </aside>
         </div>
       </section>
-
     </main>
   );
 };

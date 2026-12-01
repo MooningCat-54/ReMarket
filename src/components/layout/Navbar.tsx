@@ -47,6 +47,9 @@ export const Navbar: React.FC = () => {
     Number.isInteger(storedUserId) && storedUserId > 0 ? storedUserId : null,
   );
   const displayUserName = currentProfile?.full_name?.trim() || currentProfile?.username?.trim() || userName;
+  const profilePath = currentProfile?.is_corporate && currentProfile.id
+    ? `/profile/${currentProfile.id}`
+    : '/profile';
   const accountRef = useRef<HTMLDivElement>(null);
   const accessibilityRef = useRef<HTMLDivElement>(null);
   const userInitial = displayUserName.charAt(0).toLocaleUpperCase('tr-TR');
@@ -179,8 +182,12 @@ export const Navbar: React.FC = () => {
                     </span>
                   </div>
                   <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard">Kontrol paneli</NavLink>
-                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/profile">Profilim</NavLink>
-                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/store-management">Mağaza yönetimi</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to={profilePath}>
+                    {currentProfile?.is_corporate ? 'Mağazam' : 'Profilim'}
+                  </NavLink>
+                  {currentProfile?.is_corporate && (
+                    <NavLink className="navbar__account-link" onClick={closeMenu} to="/store-management">Mağaza yönetimi</NavLink>
+                  )}
                   <NavLink className="navbar__account-link" onClick={closeMenu} to="/settings">Ayarlar</NavLink>
                   <button className="navbar__account-logout" type="button" onClick={handleLogout}>Çıkış yap</button>
                 </div>

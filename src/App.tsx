@@ -3,7 +3,6 @@ import { Footer } from './components/layout/Footer';
 import { Navbar } from './components/layout/Navbar';
 import { Auth } from './pages/Auth/Auth';
 import { Admin } from './pages/Admin/Admin';
-import { CorporateProfile } from './pages/CorporateProfile/CorporateProfile';
 import { CreatePost } from './pages/CreateTabs/CreatePost';
 import { Dashboard } from './pages/Dashboard/Dashboard';
 import { Home } from './pages/Home/Home';
@@ -34,8 +33,8 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           
           <Route path="/profile" element={<UserProfile />} />
-          <Route path="/profile/bireysel" element={<UserProfile />} />
-          <Route path="/profile/kurumsal" element={<CorporateProfile />} />
+          <Route path="/profile/bireysel" element={<Navigate to="/profile" replace />} />
+          <Route path="/profile/kurumsal" element={<Navigate to="/profile" replace />} />
           <Route path="/profile/:userId" element={<UserProfile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/messages" element={<Messages />} />

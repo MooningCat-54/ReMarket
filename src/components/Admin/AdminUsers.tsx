@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AdminUser } from '../../services/api';
-import './AdminUsers.css';
+import { formatDate } from '../../utils/formatDate';
 
 interface Props {
   users: AdminUser[];
@@ -11,10 +11,6 @@ interface Props {
   onSearchChange: (value: string) => void;
   onToggle: (user: AdminUser) => void;
 }
-
-const formatDate = (date: string) => new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', year: 'numeric',
-}).format(new Date(date));
 
 export const AdminUsers: React.FC<Props> = ({
   users, search, error, actionError, pendingAction, onSearchChange, onToggle,

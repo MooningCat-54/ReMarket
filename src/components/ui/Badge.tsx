@@ -1,4 +1,5 @@
 import React from 'react';
+import './Badge.css';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -21,11 +22,9 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'neutral', dot
   };
 
   return (
-    <span className={getVariantClass()} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+    <span className={`ui-badge ${getVariantClass()}`}>
       {dot && (
-        <span 
-          style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor' }}
-        ></span>
+        <span className="ui-badge__dot" aria-hidden="true"></span>
       )}
       {children}
     </span>

@@ -146,6 +146,7 @@
 }
 
 .settings-card__message {
+  min-height: 0;
   margin: 1rem 1.4rem 0;
   padding: 0.65rem 0.75rem;
   border: 1px solid;

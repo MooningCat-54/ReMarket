@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AdminReport } from '../../services/api';
-import './AdminReports.css';
+import { formatDate } from '../../utils/formatDate';
 
 interface Props {
   reports: AdminReport[];
@@ -11,10 +11,6 @@ interface Props {
   onSearchChange: (value: string) => void;
   onStatusChange: (report: AdminReport, status: AdminReport['status']) => void;
 }
-
-const formatDate = (date: string) => new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', year: 'numeric',
-}).format(new Date(date));
 
 export const AdminReports: React.FC<Props> = ({
   reports, search, error, actionError, pendingAction, onSearchChange, onStatusChange,

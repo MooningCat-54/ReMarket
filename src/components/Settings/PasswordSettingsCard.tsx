@@ -1,5 +1,4 @@
 import React from 'react';
-import './PasswordSettingsCard.css';
 
 interface Props {
   currentPassword: string;

@@ -1,11 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { InstitutionalProfile } from '../../components/Profile/Institutional';
 import { InvidualHeader } from '../../components/Profile/InvidualHeader';
 import { ProfileListingCard } from '../../components/Profile/ProfileListingCard';
 import { ProfileStatBox } from '../../components/Profile/ProfileStatBox';
 import { ProfileTabs } from '../../components/Profile/ProfileTabs';
-import { getProducts, getUserProfile, type Product, type UserProfile as UserProfileType } from '../../services/api';
+import {
+  getProducts,
+  getUserProfile,
+  type Product,
+  type StoreRatingSummary,
+  type UserProfile as UserProfileType,
+} from '../../services/api';
+import { CorporateProfile } from '../CorporateProfile/CorporateProfile';
 import './UserProfile.css';
 
 export const UserProfile: React.FC = () => {
@@ -15,6 +21,18 @@ export const UserProfile: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [ratingSummary, setRatingSummary] = useState<StoreRatingSummary | null>(null);
+  const [ratingLoading, setRatingLoading] = useState(true);
+  const [ratingError, setRatingError] = useState<string | null>(null);
+
+  const handleRatingSummaryChange = useCallback((
+    summary: StoreRatingSummary | null,
+    summaryError?: string,
+  ) => {
+    setRatingSummary(summary);
+    setRatingLoading(summary === null && !summaryError);
+    setRatingError(summaryError ?? null);
+  }, []);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -63,18 +81,47 @@ export const UserProfile: React.FC = () => {
 
   if (loading) return <div className="user-profile__loading">Profil yükleniyor...</div>;
   if (error || !profile) return <div className="user-profile__error">{error || 'Kullanıcı bulunamadı.'}</div>;
+  if (profile.is_corporate) {
+    return <CorporateProfile profile={profile} products={products} />;
+  }
 
   return (
-    <main className={`user-profile${profile.is_corporate ? ' user-profile--corporate' : ' user-profile--individual'}`}>
-      {profile.is_corporate ? <InstitutionalProfile profile={ profile } /> : <InvidualHeader profile={ profile } />}
-
+    <main className="user-profile user-profile--individual">
+      <InvidualHeader profile={profile} onRatingSummaryChange={handleRatingSummaryChange} />
       <section className="user-profile__stats">
         <ProfileStatBox label="Aktif ilan" value={products.length} highlight />
+        <ProfileStatBox
+          label="Satıcı puanı"
+          value={(
+            <span
+              className="user-profile__rating-stat"
+              aria-label={ratingSummary
+                ? `${ratingSummary.average.toFixed(1)} yıldız, ${ratingSummary.count} değerlendirme`
+                : ratingError ? 'Puan bilgisi yüklenemedi' : 'Puan bilgisi yükleniyor'}
+            >
+              <span className="user-profile__rating-stat-main">
+                <span className="user-profile__rating-stat-stars" aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <span key={index}>
+                      {ratingSummary && index < Math.round(ratingSummary.average) ? '★' : '☆'}
+                    </span>
+                  ))}
+                </span>
+                <strong>{ratingSummary?.count ? ratingSummary.average.toFixed(1) : '—'}</strong>
+              </span>
+              <small>
+                {ratingError
+                  ? 'Puan yüklenemedi'
+                  : ratingLoading ? 'Yükleniyor...' : `${ratingSummary?.count ?? 0} değerlendirme`}
+              </small>
+            </span>
+          )}
+        />
         <ProfileStatBox
           label="Üyelik yılı"
           value={profile.created_at ? new Date(profile.created_at).getFullYear() : '—'}
         />
-        <ProfileStatBox label="Hesap türü" value={profile.is_corporate ? 'Kurumsal' : 'Bireysel'} />
+        <ProfileStatBox label="Hesap türü" value="Bireysel" />
       </section>
 
       <section className="user-profile__content">
@@ -102,7 +149,7 @@ export const UserProfile: React.FC = () => {
                   <span className="user-profile__empty-icon" aria-hidden="true">⌁</span>
                   <strong>Henüz aktif ilan yok</strong>
                   <p>İlk ilanını oluşturarak ReMarket’te alım satıma başlayabilirsin.</p>
-                  {!profile.is_corporate && (
+                  {Number(localStorage.getItem('user_id')) === profile.id && (
                     <Link className="user-profile__empty-action" to="/create">İlan oluştur <span>→</span></Link>
                   )}
                 </div>

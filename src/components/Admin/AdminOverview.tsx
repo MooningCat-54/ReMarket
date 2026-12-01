@@ -2,7 +2,6 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { getCategoryLabel } from '../../data/categories';
 import type { AdminReport, AdminUser, Product } from '../../services/api';
-import './AdminOverview.css';
 
 export type AdminResources = 'products' | 'users' | 'reports';
 

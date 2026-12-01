@@ -97,6 +97,11 @@
   color: var(--color-success);
 }
 
+.category-picker__group:nth-child(3) .category-picker__group-icon {
+  background: rgba(210, 153, 34, 0.12);
+  color: #d29922;
+}
+
 .category-picker__group-copy {
   display: grid;
   flex: 1;

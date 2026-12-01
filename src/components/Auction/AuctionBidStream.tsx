@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { AuctionForm } from './AuctionForm';
 import { BidCard } from './BidCard';
 import type { Bid, Product } from '../../services/api';
-import './AuctionBidStream.css';
 
 interface Props {
   product: Product;

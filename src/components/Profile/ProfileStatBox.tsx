@@ -3,7 +3,7 @@ import './ProfileStatBox.css';
 
 interface ProfileStatBoxProps {
   label: string;
-  value: string | number;
+  value: React.ReactNode;
   highlight?: boolean;
 }
 

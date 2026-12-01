@@ -13,6 +13,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ listingCount, favoriteCount })
     const storedUserId = Number(localStorage.getItem('user_id'));
     const { profile } = usePublicProfile(Number.isInteger(storedUserId) && storedUserId > 0 ? storedUserId : null);
     const userName = profile?.full_name?.trim() || profile?.username?.trim() || storedUserName;
+    const profilePath = profile?.is_corporate ? `/profile/${profile.id}` : "/profile";
     
     const initials = userName
       .split(' ')
@@ -56,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ listingCount, favoriteCount })
           <ul className="dash-sidebar__nav-simple">
             <li><Link to="/marketplace">Piyasadaki ilanlar</Link></li>
             <li><Link to="/create">Yeni ilan oluştur</Link></li>
-            <li><Link to="/profile">Profilim</Link></li>
+            <li><Link to={profilePath}>{profile?.is_corporate ? "Mağazam" : "Profilim"}</Link></li>
           </ul>
         </nav>
       </aside>

@@ -102,6 +102,7 @@
 }
 
 .messages-panel__conversation-list {
+  min-height: 0;
   flex: 1;
   overflow-y: auto;
   scrollbar-color: var(--color-border) transparent;
@@ -305,6 +306,7 @@
 }
 
 .messages-thread__body {
+  min-height: 0;
   flex: 1;
   display: flex;
   flex-direction: column;

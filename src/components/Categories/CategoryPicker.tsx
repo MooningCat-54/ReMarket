@@ -9,7 +9,7 @@ interface CategoryPickerProps {
   id?: string;
 }
 
-const CATEGORY_GROUPS = ['Bilgisayar', 'Küçük ev aletleri'];
+const CATEGORY_GROUPS = ['Bilgisayar', 'Küçük ev aletleri', 'Elektronik'];
 
 export const CategoryPicker: React.FC<CategoryPickerProps> = ({
   value,
@@ -56,7 +56,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
                 onClick={() => setExpandedGroup(isExpanded ? null : group)}
               >
                 <span className="category-picker__group-icon" aria-hidden="true">
-                  {group === 'Bilgisayar' ? '⌘' : '⌂'}
+                  {group === 'Bilgisayar' ? '⌘' : group === 'Küçük ev aletleri' ? '⌂' : '◇'}
                 </span>
                 <span className="category-picker__group-copy">
                   <strong>{group}</strong>

@@ -1,4 +1,6 @@
 .store-management {
+  --store-accent: #ff7525;
+  --store-action: #c94d00;
   width: min(1240px, 100%);
   min-height: calc(100vh - 150px);
   margin: 0 auto;
@@ -21,7 +23,7 @@
 .store-management__section-eyebrow {
   display: block;
   margin-bottom: 0.3rem;
-  color: #ff7525;
+  color: var(--store-accent);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -30,7 +32,7 @@
 
 .store-management__header h1 {
   margin-bottom: 0.35rem;
-  color: #ffffff;
+  color: var(--color-text);
   font-size: clamp(1.7rem, 4vw, 2.3rem);
   letter-spacing: -0.04em;
 }
@@ -64,19 +66,18 @@
 }
 
 .store-management__primary-action {
-  border-color: #e65500;
-  background: #ff6000;
+  border-color: var(--store-action);
+  background: var(--store-action);
   color: #ffffff;
 }
 
 .store-management__primary-action:hover {
-  border-color: #ff7525;
-  background: #e65500;
+  filter: brightness(0.9);
 }
 
 .store-management__secondary-action:hover {
   border-color: #ff6000;
-  color: #ff7525;
+  color: var(--store-accent);
 }
 
 .store-management__summary {
@@ -102,7 +103,7 @@
 }
 
 .store-management__metric strong {
-  color: #ffffff;
+  color: var(--color-text);
   font-size: 1.7rem;
   line-height: 1.2;
 }
@@ -113,7 +114,7 @@
 }
 
 .store-management__metric--active strong {
-  color: #ff7525;
+  color: var(--store-accent);
 }
 
 .store-management__profile,
@@ -136,7 +137,7 @@
 }
 
 .store-management__section-heading h2 {
-  color: #ffffff;
+  color: var(--color-text);
   font-size: 1.08rem;
 }
 
@@ -148,7 +149,7 @@
 }
 
 .store-management__section-heading > a {
-  color: #ff7525;
+  color: var(--store-accent);
   font-size: 0.76rem;
   font-weight: 650;
   text-decoration: none;
@@ -194,7 +195,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   outline: none;
-  background: #0d1117;
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
   font-size: 0.8rem;
@@ -208,13 +209,13 @@
 
 .store-management__field input:focus,
 .store-management__field textarea:focus {
-  border-color: #ff7525;
+  border-color: var(--store-accent);
   box-shadow: 0 0 0 3px rgba(255, 96, 0, 0.12);
 }
 
 .store-management__field input::placeholder,
 .store-management__field textarea::placeholder {
-  color: #6e7681;
+  color: var(--color-text-muted);
 }
 
 .store-management__counter {
@@ -225,9 +226,9 @@
   min-height: 40px;
   justify-self: start;
   padding: 0.55rem 0.85rem;
-  border: 1px solid #e65500;
+  border: 1px solid var(--store-action);
   border-radius: var(--radius-md);
-  background: #ff6000;
+  background: var(--store-action);
   color: #ffffff;
   font: inherit;
   font-size: 0.77rem;
@@ -236,8 +237,7 @@
 }
 
 .store-management__save:hover:not(:disabled) {
-  border-color: #ff7525;
-  background: #e65500;
+  filter: brightness(0.9);
 }
 
 .store-management__save:disabled {
@@ -268,7 +268,7 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: #0d1117;
+  background: var(--color-bg);
 }
 
 .store-management__preview-banner {
@@ -298,7 +298,7 @@
   flex: 0 0 48px;
   display: grid;
   place-items: center;
-  border: 3px solid #0d1117;
+  border: 3px solid var(--color-bg);
   border-radius: 12px;
   background: linear-gradient(145deg, rgba(255, 96, 0, 0.35), rgba(255, 96, 0, 0.12));
   color: #ff7525;
@@ -314,7 +314,7 @@
 .store-management__preview-body strong {
   display: block;
   overflow: hidden;
-  color: #ffffff;
+  color: var(--color-text);
   font-size: 0.82rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -339,6 +339,7 @@
 }
 
 .store-management__listing-list {
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -371,7 +372,7 @@
 .store-management__empty a,
 .store-management__state a {
   margin-top: 0.4rem;
-  color: #ff7525;
+  color: var(--store-accent);
   font-size: 0.78rem;
   font-weight: 700;
   text-decoration: none;
@@ -391,7 +392,7 @@
 }
 
 .store-management__state h1 {
-  color: #ffffff;
+  color: var(--color-text);
   font-size: 1.2rem;
 }
 

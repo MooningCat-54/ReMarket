@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Conversation } from '../../services/api';
 import { usePublicProfile } from '../Profile/usePublicProfile';
-import './ConversationSidebar.css';
+import { formatMessageDate, getConversationDisplayName } from './messageDisplay';
 
 interface Props {
   conversations: Conversation[];
@@ -13,21 +13,18 @@ interface Props {
   onSelect: (id: number) => void;
 }
 
-const formatTime = (date: string) => new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-}).format(new Date(date));
-
 const ConversationItem: React.FC<{
   conversation: Conversation;
   selected: boolean;
   onSelect: (id: number) => void;
 }> = ({ conversation, selected, onSelect }) => {
   const { profile } = usePublicProfile(conversation.other_user_id);
-  const apiName = conversation.other_user_name?.trim();
-  const hasFallbackName = !apiName || /^Kullanıcı\s*#?\d+$/i.test(apiName);
-  const displayName = hasFallbackName
-    ? profile?.full_name?.trim() || profile?.username?.trim() || 'Kullanıcı'
-    : apiName;
+  const displayName = getConversationDisplayName(
+    conversation.other_user_name,
+    profile?.full_name,
+    profile?.username,
+    'Kullanıcı',
+  );
 
   return (
     <button
@@ -37,7 +34,7 @@ const ConversationItem: React.FC<{
     >
       <span className="messages-conversation__avatar" aria-hidden="true">{displayName.slice(0, 1).toLocaleUpperCase('tr-TR')}</span>
       <span className="messages-conversation__body">
-        <span className="messages-conversation__topline"><strong>{displayName}</strong><time>{formatTime(conversation.updated_at)}</time></span>
+        <span className="messages-conversation__topline"><strong>{displayName}</strong><time>{formatMessageDate(conversation.updated_at)}</time></span>
         <span className="messages-conversation__product">
           {conversation.request_title
             ? `Alım talebi: ${conversation.request_title}`

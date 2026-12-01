@@ -7,7 +7,7 @@ import {
   getProductConditionLabel,
 } from '../../data/listingCondition';
 import type { AdminUser, Product } from '../../services/api';
-import './AdminListings.css';
+import { formatDate } from '../../utils/formatDate';
 
 interface Props {
   products: Product[];
@@ -19,10 +19,6 @@ interface Props {
   onSearchChange: (value: string) => void;
   onToggle: (product: Product) => void;
 }
-
-const formatDate = (date: string) => new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', year: 'numeric',
-}).format(new Date(date));
 
 const getUserName = (users: AdminUser[], userId: number) => {
   const user = users.find((item) => item.id === userId);
