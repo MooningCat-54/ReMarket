@@ -2,7 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { getProductPriceHistory, getProducts, type PriceHistoryResponse, type Product } from '../../services/api';
+import {
+  addFavoriteProducts,
+  getProductPriceHistory,
+  getProducts,
+  removeFavoriteProduct,
+  type PriceHistoryResponse,
+  type Product,
+} from '../../services/api';
 import { PriceHistoryChart } from '../../components/Product/PriceHistoryChart';
 import { ProfileLink } from '../../components/Profile/ProfileLink';
 import { getCategoryLabel } from '../../data/categories';
@@ -12,6 +19,11 @@ import {
   getProductConditionLabel,
 } from '../../data/listingCondition';
 import { parseListingContent } from '../../data/listingContent';
+import {
+  getGuestFavoriteProductIds,
+  getUserFavoriteProductIds,
+  setGuestProductFavorite,
+} from '../../utils/favorites';
 import './ProductDetail.css';
 
 export const ProductDetail: React.FC = () => {
@@ -20,6 +32,9 @@ export const ProductDetail: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(true);
+  const [favoritePending, setFavoritePending] = useState(false);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [priceHistory, setPriceHistory] = useState<PriceHistoryResponse | null>(null);
   const [priceHistoryLoading, setPriceHistoryLoading] = useState(true);
   const [priceHistoryError, setPriceHistoryError] = useState<string | null>(null);
@@ -49,8 +64,6 @@ export const ProductDetail: React.FC = () => {
           } finally {
             setPriceHistoryLoading(false);
           }
-          const favorites = JSON.parse(localStorage.getItem('remarket_favorites') || '[]') as number[];
-          setFavorite(favorites.includes(foundProduct.id));
         }
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Ürün bilgileri yüklenemedi.');
@@ -62,16 +75,54 @@ export const ProductDetail: React.FC = () => {
     void loadProduct();
   }, [productId]);
 
-  const toggleFavorite = () => {
+  useEffect(() => {
+    let cancelled = false;
+    const loadFavoriteState = async () => {
+      setFavoriteLoading(true);
+      const currentUserId = Number(localStorage.getItem('user_id'));
+      try {
+        const favoriteIds = Number.isInteger(currentUserId) && currentUserId > 0
+          ? await getUserFavoriteProductIds(currentUserId)
+          : getGuestFavoriteProductIds();
+        if (!cancelled) setFavorite(favoriteIds.includes(Number(productId)));
+      } catch (loadError) {
+        if (!cancelled) {
+          setFavoriteError(loadError instanceof Error ? loadError.message : 'Favori durumu yüklenemedi.');
+        }
+      } finally {
+        if (!cancelled) setFavoriteLoading(false);
+      }
+    };
+
+    void loadFavoriteState();
+    return () => { cancelled = true; };
+  }, [productId]);
+
+  const toggleFavorite = async () => {
     if (!product) return;
 
-    const favorites = JSON.parse(localStorage.getItem('remarket_favorites') || '[]') as number[];
-    const updatedFavorites = favorite
-      ? favorites.filter((id) => id !== product.id)
-      : [...favorites, product.id];
-
-    localStorage.setItem('remarket_favorites', JSON.stringify(updatedFavorites));
-    setFavorite(!favorite);
+    setFavoriteError(null);
+    setFavoritePending(true);
+    const currentUserId = Number(localStorage.getItem('user_id'));
+    try {
+      if (Number.isInteger(currentUserId) && currentUserId > 0) {
+        if (favorite) {
+          await removeFavoriteProduct(currentUserId, product.id);
+        } else {
+          const result = await addFavoriteProducts(currentUserId, [product.id]);
+          if (!result.product_ids.includes(product.id)) {
+            throw new Error('Bu ilan favorilere eklenemedi.');
+          }
+        }
+      } else {
+        setGuestProductFavorite(product.id, !favorite);
+      }
+      setFavorite((current) => !current);
+    } catch (actionError) {
+      setFavoriteError(actionError instanceof Error ? actionError.message : 'Favori durumu güncellenemedi.');
+    } finally {
+      setFavoritePending(false);
+    }
   };
 
   const listingContent = product ? parseListingContent(product.content) : null;
@@ -159,10 +210,14 @@ export const ProductDetail: React.FC = () => {
               variant="ghost"
               className="w-full"
               aria-pressed={favorite}
+              disabled={favoriteLoading || favoritePending}
               onClick={toggleFavorite}
             >
-              {favorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
+              {favoriteLoading ? 'Favori durumu yükleniyor...' : favoritePending
+                ? 'Kaydediliyor...'
+                : favorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
             </Button>
+            {favoriteError && <p className="product-detail__status product-detail__status--error" role="alert">{favoriteError}</p>}
           </div>
 
           <div className="product-detail__protection">

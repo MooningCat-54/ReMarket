@@ -4,21 +4,21 @@ import { DemandCard } from '../../components/Marketplace/DemandCard';
 import { Filterbar } from '../../components/Marketplace/Filterbar';
 import { PurchaseRequestCard } from '../../components/Marketplace/PurchaseRequestCard';
 import { Select } from '../../components/ui/Select';
-import { FilterModal, type MarketplaceFilters } from './FilterModal';
 import { getCategorySpecifications, PRODUCT_CATEGORIES } from '../../data/categories';
-import { parseListingContent } from '../../data/listingContent';
 import {
   CONDITION_FILTER_OPTIONS,
   getProductCondition,
   matchesConditionFilter,
 } from '../../data/listingCondition';
-import './Marketplace.css';
+import { parseListingContent } from '../../data/listingContent';
 import {
   getProducts,
   getPurchaseRequests,
   type Product,
   type PurchaseRequest,
 } from '../../services/api';
+import { FilterModal, type MarketplaceFilters } from './FilterModal';
+import './Marketplace.css';
 
 type SortOrder = 'newest' | 'price-low' | 'price-high';
 
@@ -92,7 +92,7 @@ export const Marketplace: React.FC = () => {
         && !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory.value === category)))
   ], [products, purchaseRequests]);
 
-  const visibleProducts = useMemo(() => {
+  const   visibleProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase('tr-TR');
     const minimumPrice = filters.minPrice === '' ? null : Number(filters.minPrice);
     const maximumPrice = filters.maxPrice === '' ? null : Number(filters.maxPrice);

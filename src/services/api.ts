@@ -33,6 +33,8 @@ export interface RegisterData {
   email: string;
   password: string;
   is_corporate?: boolean;
+  privacy_notice_acknowledged: boolean;
+  marketing_consent?: boolean;
 }
 
 export interface AuthResponse {
@@ -116,6 +118,52 @@ export interface StoreRatingSummary {
 export interface ProfileFollowStatus {
   following: boolean;
   followers_count: number;
+}
+
+export interface FavoriteProductsUpdate {
+  product_ids: number[];
+  ignored_product_ids: number[];
+}
+
+export async function getFavoriteProductIds(userId: number): Promise<number[]> {
+  const response = await fetch(`${API_URL}/profiles/${userId}/favorites`);
+  if (!response.ok) {
+    throw await createApiError(response, 'Favoriler yüklenemedi.');
+  }
+  const result: { product_ids: number[] } = await response.json();
+  return result.product_ids;
+}
+
+export async function addFavoriteProducts(
+  userId: number,
+  productIds: number[],
+): Promise<FavoriteProductsUpdate> {
+  const response = await fetch(`${API_URL}/profiles/${userId}/favorites`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_ids: productIds }),
+  });
+  if (!response.ok) {
+    throw await createApiError(response, 'Favoriler kaydedilemedi.');
+  }
+  return response.json();
+}
+
+export async function removeFavoriteProduct(userId: number, productId: number): Promise<void> {
+  const response = await fetch(`${API_URL}/profiles/${userId}/favorites/${productId}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw await createApiError(response, 'Favori kaldırılamadı.');
+  }
+}
+
+export async function getFollowedProfiles(userId: number): Promise<UserProfile[]> {
+  const response = await fetch(`${API_URL}/profiles/${userId}/following`);
+  if (!response.ok) {
+    throw await createApiError(response, 'Takip edilen profiller yüklenemedi.');
+  }
+  return response.json();
 }
 
 export interface PasswordUpdateData {
