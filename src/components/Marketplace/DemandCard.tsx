@@ -29,12 +29,24 @@ export const DemandCard: React.FC<DemandCardProps> = ({ product }) => {
             <div className="glass-demand-card__layout">
                 <div className="glass-demand-card__image-area">
                     {product.photo_url ? (
-                        <img src={product.photo_url} alt={product.title} className="glass-demand-card__image" />
+                        <Link
+                            to={`/product/${product.id}`}
+                            className="glass-demand-card__image-link"
+                            aria-label={`${product.title} ilanını görüntüle`}
+                        >
+                            <img src={product.photo_url} alt="" className="glass-demand-card__image" />
+                        </Link>
                     ) : (
-                        <div className="glass-demand-card__image-fallback" aria-label="Ürün görseli eklenmemiş">
-                            <span>RM</span>
-                            <small>Görsel eklenmemiş</small>
-                        </div>
+                        <Link
+                            to={`/product/${product.id}`}
+                            className="glass-demand-card__image-link"
+                            aria-label={`${product.title} ilanını görüntüle. Ürün görseli eklenmemiş.`}
+                        >
+                            <span className="glass-demand-card__image-fallback">
+                                <span>RM</span>
+                                <small>Görsel eklenmemiş</small>
+                            </span>
+                        </Link>
                     )}
                     <span className={`glass-demand-card__condition${condition ? ` glass-demand-card__condition--${condition}` : ' glass-demand-card__condition--unknown'}`}>
                         {condition ? getProductConditionLabel(condition) : CONDITION_UNSPECIFIED_LABEL}
