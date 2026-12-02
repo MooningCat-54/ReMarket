@@ -40,6 +40,62 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-contrast="high"] {
+  --color-bg: #000000;
+  --color-surface: #000000;
+  --color-surface-hover: #171717;
+  --color-border: #ffffff;
+  --color-primary: #ffeb3b;
+  --color-text: #ffffff;
+  --color-text-muted: #f0f0f0;
+  --color-success: #7fff00;
+  --color-success-bg: #006400;
+  --color-success-hover: #008000;
+}
+
+html[data-theme="light"][data-contrast="high"] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: #eeeeee;
+  --color-border: #000000;
+  --color-primary: #003eaa;
+  --color-text: #000000;
+  --color-text-muted: #202020;
+  --color-success: #005a20;
+  --color-success-bg: #005a20;
+  --color-success-hover: #004516;
+}
+
+html[data-contrast="high"] a:not([class*="button"]),
+html[data-contrast="high"] a[class*="link"] {
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+html[data-contrast="high"] :is(button, input, select, textarea):focus-visible,
+html[data-contrast="high"] a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+html[data-contrast="high"] :is(button, input, select, textarea) {
+  border-color: var(--color-border);
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -119,7 +175,7 @@ html[data-theme="light"] .navbar__account-trigger[aria-expanded="true"] {
 
 html[data-theme="light"] .navbar__accessibility-menu {
   border-color: var(--color-border);
-  background: #dce5ef;
+  background: var(--color-bg);
 }
 
 html[data-theme="light"] .navbar__accessibility-menu p {
@@ -127,14 +183,14 @@ html[data-theme="light"] .navbar__accessibility-menu p {
 }
 
 html[data-theme="light"] .navbar__accessibility-theme {
-  border-color: #c3cfdd;
-  background: #e9eef4;
+  border-color: var(--color-border);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 
 html[data-theme="light"] .navbar__accessibility-theme:hover {
   border-color: var(--color-primary);
-  background: #d2dde9;
+  background: var(--color-surface-hover);
 }
 
 html[data-theme="light"] .hero-fluid,
