@@ -14,6 +14,8 @@ export const Auth: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isCorporate, setIsCorporate] = useState(false);
+  const [privacyNoticeAcknowledged, setPrivacyNoticeAcknowledged] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   // UI State'leri
   const [error, setError] = useState<string | null>(null);
@@ -37,10 +39,19 @@ export const Auth: React.FC = () => {
 
         navigate('/dashboard');
       } else {
-        await registerUser({ name, email, password, is_corporate: isCorporate });
+        await registerUser({
+          name,
+          email,
+          password,
+          is_corporate: isCorporate,
+          privacy_notice_acknowledged: privacyNoticeAcknowledged,
+          marketing_consent: marketingConsent,
+        });
         setSuccess(`Kayıt başarılı. ${isCorporate ? 'Kurumsal mağazan' : 'Hesabın'} oluşturuldu. Şimdi giriş yapabilirsin.`);
         setIsLogin(true);
         setPassword('');
+        setPrivacyNoticeAcknowledged(false);
+        setMarketingConsent(false);
       }
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : 'Bir hata oluştu. Lütfen tekrar deneyin.');
@@ -160,6 +171,7 @@ export const Auth: React.FC = () => {
                   required
                 />
               </div>
+              
             </>
           )}
           
@@ -199,6 +211,52 @@ export const Auth: React.FC = () => {
             />
           </div>
 
+          {!isLogin ? (
+            <>
+              <details className="auth-form__privacy-details">
+                <summary>Kayıt sırasında hangi bilgiler kullanılır?</summary>
+                <p>
+                  Hesap oluşturmak ve hesabı yönetmek için kullanıcı adı, e-posta adresi ve hesap türü
+                  kullanılır. Bu kısa bilgilendirme, yayımdan önce işletmenin gerçek veri sorumlusu
+                  ve iletişim bilgileriyle tamamlanması gereken taslaktır; tek başına yasal aydınlatma
+                  metni yerine geçmez.
+                </p>
+              </details>
+              <label className="auth-form__consent">
+                <input
+                  type="checkbox"
+                  checked={privacyNoticeAcknowledged}
+                  onChange={(event) => {
+                    setPrivacyNoticeAcknowledged(event.target.checked);
+                    clearFeedback();
+                  }}
+                  required
+                />
+                <span>
+                  <strong>Aydınlatma bilgilendirmesini okudum.</strong>
+                  <small>Bu onay, bilgilendirildiğini kaydeder; açık rıza yerine geçmez.</small>
+                </span>
+              </label>
+              <label className="auth-form__consent">
+                <input
+                  type="checkbox"
+                  checked={marketingConsent}
+                  onChange={(event) => {
+                    setMarketingConsent(event.target.checked);
+                    clearFeedback();
+                  }}
+                />
+                <span>
+                  <strong>Kampanya ve duyuruları e-posta ile almak istiyorum.</strong>
+                  <small>İsteğe bağlıdır; seçmezsen hesabını yine oluşturabilirsin.</small>
+                </span>
+              </label>
+            </>
+          ) : (
+            <>
+            </>
+          )}
+          
           <Button 
             variant="primary" 
             className="w-full mt-2" 
@@ -211,6 +269,7 @@ export const Auth: React.FC = () => {
         </form>
         )}
       </div>
+
 
       {!isPasswordReset && <div className="auth-callout">
         {isLogin ? (
