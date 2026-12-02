@@ -8,6 +8,63 @@ interface NavbarSearchProps {
   onSearch: (query: string) => void;
 }
 
+interface AccessibilityPreferences {
+  largeText: boolean;
+  highContrast: boolean;
+  reducedMotion: boolean;
+}
+
+const ACCESSIBILITY_PREFERENCES_KEY = 'remarket_accessibility_preferences';
+const DEFAULT_ACCESSIBILITY_PREFERENCES: AccessibilityPreferences = {
+  largeText: false,
+  highContrast: false,
+  reducedMotion: false,
+};
+
+function readAccessibilityPreferences(): AccessibilityPreferences {
+  try {
+    const stored = localStorage.getItem(ACCESSIBILITY_PREFERENCES_KEY);
+    if (!stored) return DEFAULT_ACCESSIBILITY_PREFERENCES;
+    const parsed: unknown = JSON.parse(stored);
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_ACCESSIBILITY_PREFERENCES;
+
+    return {
+      largeText: 'largeText' in parsed && parsed.largeText === true,
+      highContrast: 'highContrast' in parsed && parsed.highContrast === true,
+      reducedMotion: 'reducedMotion' in parsed && parsed.reducedMotion === true,
+    };
+  } catch {
+    return DEFAULT_ACCESSIBILITY_PREFERENCES;
+  }
+}
+
+interface AccessibilityToggleProps {
+  label: string;
+  description: string;
+  pressed: boolean;
+  onClick: () => void;
+}
+
+const NavbarAccessibilityToggle: React.FC<AccessibilityToggleProps> = ({
+  label,
+  description,
+  pressed,
+  onClick,
+}) => (
+  <button
+    className="navbar__accessibility-theme"
+    type="button"
+    aria-pressed={pressed}
+    onClick={onClick}
+  >
+    <span className="navbar__accessibility-theme-icon" aria-hidden="true">{pressed ? '✓' : '○'}</span>
+    <span className="navbar__accessibility-theme-copy">
+      <strong>{label}</strong>
+      <small>{description}</small>
+    </span>
+  </button>
+);
+
 const NavbarSearch: React.FC<NavbarSearchProps> = ({ initialQuery, onSearch }) => {
   const [query, setQuery] = useState(initialQuery);
 
@@ -37,6 +94,7 @@ export const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const [accessibilityPreferences, setAccessibilityPreferences] = useState(readAccessibilityPreferences);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('remarket_theme') === 'light' ? 'light' : 'dark',
   );
@@ -52,6 +110,7 @@ export const Navbar: React.FC = () => {
     : '/profile';
   const accountRef = useRef<HTMLDivElement>(null);
   const accessibilityRef = useRef<HTMLDivElement>(null);
+  const accessibilityTriggerRef = useRef<HTMLButtonElement>(null);
   const userInitial = displayUserName.charAt(0).toLocaleUpperCase('tr-TR');
   const isAccountActive = ['/dashboard', '/profile', '/settings', '/store-management']
     .some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
@@ -65,6 +124,20 @@ export const Navbar: React.FC = () => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('remarket_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.textSize = accessibilityPreferences.largeText ? 'large' : 'normal';
+    root.dataset.contrast = accessibilityPreferences.highContrast ? 'high' : 'normal';
+    root.dataset.motion = accessibilityPreferences.reducedMotion ? 'reduced' : 'normal';
+    localStorage.setItem(ACCESSIBILITY_PREFERENCES_KEY, JSON.stringify(accessibilityPreferences));
+  }, [accessibilityPreferences]);
+
+  useEffect(() => {
+    if (accessibilityOpen) {
+      accessibilityRef.current?.querySelector<HTMLButtonElement>('.navbar__accessibility-theme')?.focus();
+    }
+  }, [accessibilityOpen]);
 
   useEffect(() => {
     const syncAuthState = () => {
@@ -90,8 +163,11 @@ export const Navbar: React.FC = () => {
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setAccountMenuOpen(false);
-        setAccessibilityOpen(false);
+        if (accessibilityOpen) {
+          setAccessibilityOpen(false);
+          accessibilityTriggerRef.current?.focus();
+        }
+        if (accountMenuOpen) setAccountMenuOpen(false);
       }
     };
 
@@ -121,7 +197,12 @@ export const Navbar: React.FC = () => {
   return (
     <header className="navbar">
       <div className="navbar__container">
-        <Link className="navbar__logo" to="/" aria-label="ReMarket ana sayfa">
+        <Link
+          className="navbar__logo"
+          to={isSignedIn ? '/dashboard' : '/'}
+          aria-label={isSignedIn ? 'ReMarket hesabım' : 'ReMarket ana sayfa'}
+          onClick={closeMenu}
+        >
           <span>ReMarket</span>
         </Link>
 
@@ -181,7 +262,9 @@ export const Navbar: React.FC = () => {
                       <small>ReMarket hesabı</small>
                     </span>
                   </div>
-                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard">Kontrol paneli</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard">İlanlarım</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard?view=favorites">Favorilerim</NavLink>
+                  <NavLink className="navbar__account-link" onClick={closeMenu} to="/dashboard?view=following">Takip ettiklerim</NavLink>
                   <NavLink className="navbar__account-link" onClick={closeMenu} to={profilePath}>
                     {currentProfile?.is_corporate ? 'Mağazam' : 'Profilim'}
                   </NavLink>
@@ -208,6 +291,7 @@ export const Navbar: React.FC = () => {
           <div className="navbar__accessibility" ref={accessibilityRef}>
             <button
               className="navbar__accessibility-trigger"
+              ref={accessibilityTriggerRef}
               type="button"
               aria-label="Erişilebilirlik seçenekleri"
               aria-expanded={accessibilityOpen}
@@ -228,7 +312,7 @@ export const Navbar: React.FC = () => {
                 aria-label="Erişilebilirlik seçenekleri"
               >
                 <strong className="navbar__accessibility-title">Erişilebilirlik</strong>
-                <p>Görünüm tercihleri</p>
+                <p>Görünüm tercihleri · Bu cihazda kaydedilir</p>
                 <button
                   className="navbar__accessibility-theme"
                   type="button"
@@ -243,6 +327,33 @@ export const Navbar: React.FC = () => {
                   </span>
                   <span className="navbar__accessibility-theme-arrow" aria-hidden="true">→</span>
                 </button>
+                <NavbarAccessibilityToggle
+                  label="Büyük yazı"
+                  description={accessibilityPreferences.largeText ? 'Açık' : 'Kapalı'}
+                  pressed={accessibilityPreferences.largeText}
+                  onClick={() => setAccessibilityPreferences((current) => ({
+                    ...current,
+                    largeText: !current.largeText,
+                  }))}
+                />
+                <NavbarAccessibilityToggle
+                  label="Yüksek kontrast"
+                  description={accessibilityPreferences.highContrast ? 'Açık' : 'Kapalı'}
+                  pressed={accessibilityPreferences.highContrast}
+                  onClick={() => setAccessibilityPreferences((current) => ({
+                    ...current,
+                    highContrast: !current.highContrast,
+                  }))}
+                />
+                <NavbarAccessibilityToggle
+                  label="Hareketi azalt"
+                  description={accessibilityPreferences.reducedMotion ? 'Açık' : 'Kapalı'}
+                  pressed={accessibilityPreferences.reducedMotion}
+                  onClick={() => setAccessibilityPreferences((current) => ({
+                    ...current,
+                    reducedMotion: !current.reducedMotion,
+                  }))}
+                />
               </section>
             )}
           </div>
