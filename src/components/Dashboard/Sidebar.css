@@ -72,13 +72,19 @@
 
 .dash-sidebar__nav-item {
   display: flex;
+  width: 100%;
   align-items: center;
   min-height: 40px;
   padding: 0.55rem 0.7rem;
+  border: 0;
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--color-text-muted);
+  font: inherit;
   font-size: 0.87rem;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -86,6 +92,16 @@
 .dash-sidebar__nav-item:focus-visible {
   background: rgba(177, 186, 196, 0.1);
   color: #ffffff;
+}
+
+.dash-sidebar__nav-item--active {
+  background: rgba(177, 186, 196, 0.12);
+  color: #ffffff;
+}
+
+.dash-sidebar__nav-item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .dash-sidebar__item-text {

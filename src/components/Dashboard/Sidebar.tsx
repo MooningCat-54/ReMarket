@@ -1,14 +1,24 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { usePublicProfile } from "../Profile/usePublicProfile";
+import type { DashboardView } from "./dashboardTypes";
 import "./Sidebar.css";
 
 interface SidebarProps {
+  activeView: DashboardView;
+  onViewChange: (view: DashboardView) => void;
   listingCount: number;
   favoriteCount: number;
+  followingCount: number;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ listingCount, favoriteCount }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeView,
+  onViewChange,
+  listingCount,
+  favoriteCount,
+  followingCount,
+}) => {
     const storedUserName = localStorage.getItem('user_name')?.trim() || 'Hesabım';
     const storedUserId = Number(localStorage.getItem('user_id'));
     const { profile } = usePublicProfile(Number.isInteger(storedUserId) && storedUserId > 0 ? storedUserId : null);
@@ -36,20 +46,43 @@ export const Sidebar: React.FC<SidebarProps> = ({ listingCount, favoriteCount })
           <h3 className="dash-sidebar__nav-heading">Senin Faaliyetlerin</h3>
           <ul className="dash-sidebar__nav-list">
             <li>
-              <a className="dash-sidebar__nav-item" href="#my-listings">
+              <button
+                className={`dash-sidebar__nav-item${activeView === 'listings' ? ' dash-sidebar__nav-item--active' : ''}`}
+                type="button"
+                aria-current={activeView === 'listings' ? 'page' : undefined}
+                onClick={() => onViewChange('listings')}
+              >
               <div className="dash-sidebar__item-text">
                 <span>İlanlarım</span>
                 <span className="dash-sidebar__item-count">{listingCount}</span>
               </div>
-              </a>
+              </button>
             </li>
             <li>
-              <a className="dash-sidebar__nav-item" href="#favorites">
+              <button
+                className={`dash-sidebar__nav-item${activeView === 'favorites' ? ' dash-sidebar__nav-item--active' : ''}`}
+                type="button"
+                aria-current={activeView === 'favorites' ? 'page' : undefined}
+                onClick={() => onViewChange('favorites')}
+              >
                 <div className="dash-sidebar__item-text">
                   <span>Favorilerim</span>
                   <span className="dash-sidebar__item-count">{favoriteCount}</span>
                 </div>
-              </a>
+              </button>
+            </li>
+            <li>
+              <button
+                className={`dash-sidebar__nav-item${activeView === 'following' ? ' dash-sidebar__nav-item--active' : ''}`}
+                type="button"
+                aria-current={activeView === 'following' ? 'page' : undefined}
+                onClick={() => onViewChange('following')}
+              >
+                <div className="dash-sidebar__item-text">
+                  <span>Takip ettiklerim</span>
+                  <span className="dash-sidebar__item-count">{followingCount}</span>
+                </div>
+              </button>
             </li>
           </ul>
 
